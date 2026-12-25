@@ -11,8 +11,9 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
-from app import create_server
+from app import DATA_FILE, create_server
 from core.dependency_graph import CycleError, DependencyGraph
 from core.hash_map import HashMap
 from core.history_dll import HistoryDoublyLinkedList, HistoryEntry
@@ -20,7 +21,7 @@ from core.min_heap import IndexedMinHeap
 from core.queue import CircularQueue
 from core.scheduler import SmartTaskScheduler
 from core.trie import PrefixTrie
-from wsgi import create_wsgi_app
+from wsgi import _default_storage_path, create_wsgi_app
 
 
 def future_iso(hours: float) -> str:
@@ -236,6 +237,13 @@ class TestSchedulerIntegration(unittest.TestCase):
 
 
 class TestWSGIIntegration(unittest.TestCase):
+    def test_vercel_uses_ephemeral_in_memory_storage(self) -> None:
+        with patch.dict("os.environ", {"VERCEL": "1"}):
+            self.assertIsNone(_default_storage_path())
+
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(_default_storage_path(), DATA_FILE)
+
     def test_dashboard_api_and_saved_tasks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.json"

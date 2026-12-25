@@ -56,7 +56,22 @@ PythonAnywhere serves Python apps through WSGI. This project includes `wsgi.py` 
 
 Tasks are saved on the host in `data/tasks.json`; that private data file is intentionally excluded from GitHub.
 
-### 4. Use the CLI
+### 4. Deploy on Vercel
+
+The project includes Vercel's Python entry-point configuration in `pyproject.toml`.
+To deploy it:
+
+1. Push the project to GitHub.
+2. In Vercel, choose **Add New → Project** and import the `TaskPulse` repository.
+3. Keep the root directory set to the repository root, then click **Deploy**.
+4. Open the Vercel URL when the deployment finishes.
+
+Vercel's function filesystem is not persistent. On Vercel, TaskPulse keeps tasks
+in the running function's memory, so data may reset after a cold start and may
+differ between function instances. Use a persistent database before relying on
+it for important or shared tasks. No external Python packages are needed.
+
+### 5. Use the CLI
 ```bash
 python cli.py list
 python cli.py next

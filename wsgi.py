@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import mimetypes
+import os
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -106,4 +107,8 @@ def create_wsgi_app(
     return application
 
 
-application = create_wsgi_app()
+def _default_storage_path() -> Optional[Path]:
+    return None if os.environ.get("VERCEL") else DATA_FILE
+
+
+application = create_wsgi_app(storage_path=_default_storage_path())
