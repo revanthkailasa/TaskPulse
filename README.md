@@ -31,7 +31,32 @@ Open `http://127.0.0.1:8080` in your browser.
 - **Changes**: Review recent changes and undo or redo them.
 - **How it works**: Explore how the app sorts, finds, and connects tasks.
 
-### 3. Use the CLI
+### 3. Host it for free on PythonAnywhere
+
+PythonAnywhere serves Python apps through WSGI. This project includes `wsgi.py` for that purpose.
+
+1. Create a free [PythonAnywhere Beginner account](https://www.pythonanywhere.com/registration/register/beginner/), then add a web app using **Manual Configuration**.
+2. In a Bash console, clone the project:
+   ```bash
+   git clone https://github.com/revanthkailasa/TaskPulse.git
+   ```
+3. In the **Web** tab, set the source and working directory to `/home/yourusername/TaskPulse`.
+4. Open the WSGI configuration file linked in that tab and replace its contents with:
+   ```python
+   import sys
+
+   project_home = "/home/yourusername/TaskPulse"
+   if project_home not in sys.path:
+       sys.path.insert(0, project_home)
+
+   from wsgi import application
+   ```
+   Replace `yourusername` with your PythonAnywhere username.
+5. Reload the web app and open `https://yourusername.pythonanywhere.com`.
+
+Tasks are saved on the host in `data/tasks.json`; that private data file is intentionally excluded from GitHub.
+
+### 4. Use the CLI
 ```bash
 python cli.py list
 python cli.py next

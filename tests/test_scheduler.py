@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import tempfile
 import threading
@@ -19,6 +20,7 @@ from core.min_heap import IndexedMinHeap
 from core.queue import CircularQueue
 from core.scheduler import SmartTaskScheduler
 from core.trie import PrefixTrie
+from wsgi import create_wsgi_app
 
 
 def future_iso(hours: float) -> str:
@@ -231,6 +233,67 @@ class TestSchedulerIntegration(unittest.TestCase):
             finally:
                 server.shutdown()
                 server.server_close()
+
+
+class TestWSGIIntegration(unittest.TestCase):
+    def test_dashboard_api_and_saved_tasks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.json"
+            application = create_wsgi_app(storage_path=path, auto_seed=False)
+
+            def request(method: str, path_info: str, payload=None):
+                body = json.dumps(payload).encode("utf-8") if payload is not None else b""
+                environ = {
+                    "REQUEST_METHOD": method,
+                    "PATH_INFO": path_info,
+                    "QUERY_STRING": "",
+                    "CONTENT_LENGTH": str(len(body)),
+                    "CONTENT_TYPE": "application/json",
+                    "wsgi.input": io.BytesIO(body),
+                }
+                response = {}
+
+                def start_response(status, headers):
+                    response["status"] = status
+                    response["headers"] = headers
+
+                response_body = b"".join(application(environ, start_response))
+                return response, response_body
+
+            response, page = request("GET", "/")
+            self.assertTrue(response["status"].startswith("200 "))
+            self.assertIn(b"TaskPulse", page)
+
+            response, health = request("GET", "/api/health")
+            self.assertTrue(response["status"].startswith("200 "))
+            self.assertEqual(json.loads(health)["status"], "ok")
+
+            response, _ = request("POST", "/api/tasks", {
+                "title": "WSGI smoke task",
+                "deadline": future_iso(10),
+            })
+            self.assertTrue(response["status"].startswith("201 "))
+            self.assertTrue(path.is_file())
+            self.assertEqual(len(SmartTaskScheduler(storage_path=path, auto_seed=False).tasks), 1)
+
+    def test_static_paths_cannot_escape_static_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            application = create_wsgi_app(storage_path=Path(tmp) / "tasks.json", auto_seed=False)
+            environ = {
+                "REQUEST_METHOD": "GET",
+                "PATH_INFO": "/%2e%2e/app.py",
+                "QUERY_STRING": "",
+                "CONTENT_LENGTH": "0",
+                "wsgi.input": io.BytesIO(),
+            }
+            response = {}
+
+            def start_response(status, headers):
+                response["status"] = status
+
+            body = b"".join(application(environ, start_response))
+            self.assertTrue(response["status"].startswith("404 "))
+            self.assertNotIn(b"ThreadingHTTPServer", body)
 
 
 if __name__ == "__main__":
