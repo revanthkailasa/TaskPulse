@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskPulse — Simple Task Planner</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <circle cx="6" cy="17" r="2.5"></circle>
+            <circle cx="18" cy="17" r="2.5"></circle>
+            <path d="M10.7 7.1L7.3 14.9M13.3 7.1L16.7 14.9M8.5 17h7"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>TaskPulse</h1>
+          <p class="subtitle">A simple way to plan your tasks</p>
+        </div>
+      </div>
+
+      <!-- Live task search -->
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input
+          id="globalSearch"
+          type="search"
+          placeholder="Search tasks (e.g. groceries, bills, dentist, T-002)..."
+          autocomplete="off"
+        />
+        <div id="autocompleteMenu" class="autocomplete-menu hidden"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnUndo" class="btn btn-ghost" title="Undo (Ctrl+Z)" disabled>
+          <span>↶ Undo</span>
+          <span id="undoBadge" class="pill-count">0</span>
+        </button>
+        <button id="btnRedo" class="btn btn-ghost" title="Redo (Ctrl+Y)" disabled>
+          <span>↷ Redo</span>
+          <span id="redoBadge" class="pill-count">0</span>
+        </button>
+        <button id="btnResetDemo" class="btn btn-ghost" title="Reset sample tasks">Reset</button>
+        <button id="btnNewTask" class="btn btn-primary">+ New Task</button>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section id="kpiStrip" class="kpi-strip" aria-label="Task overview"></section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="tasks" role="tab" aria-selected="true">Tasks</button>
+      <button class="tab" data-tab="schedule" role="tab" aria-selected="false">Task plan</button>
+      <button class="tab" data-tab="history" role="tab" aria-selected="false">Changes</button>
+      <button class="tab" data-tab="ds" role="tab" aria-selected="false">How it works</button>
+    </nav>
+
+    <!-- TAB 1: Tasks -->
+    <main id="tab-tasks" class="tab-panel active">
+      <div id="nextBestBanner" class="spotlight-card"></div>
+
+      <div class="filter-bar">
+        <select id="filterStatus" aria-label="Filter by status">
+          <option value="all">Any status</option>
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="filterCategory" aria-label="Filter by category">
+          <option value="all">Any category</option>
+          <option value="Personal">Personal</option>
+          <option value="Work">Work</option>
+          <option value="Errands">Errands</option>
+          <option value="Health">Health</option>
+          <option value="Finance">Finance</option>
+          <option value="Home">Home</option>
+          <option value="Social">Social</option>
+          <option value="General">General</option>
+        </select>
+        <select id="filterPriority" aria-label="Filter by priority">
+          <option value="all">Any importance</option>
+          <option value="1">P1 — Most important</option>
+          <option value="2">P2 — Important</option>
+          <option value="3">P3 — Normal</option>
+          <option value="4">P4 — Low</option>
+          <option value="5">P5 — Whenever</option>
+        </select>
+        <select id="sortBy" aria-label="Sort tasks">
+          <option value="urgency">Sort: Suggested order</option>
+          <option value="deadline">Sort: Due date</option>
+          <option value="priority">Sort: Importance</option>
+          <option value="title">Sort: Name</option>
+        </select>
+        <label class="toggle-chip">
+          <input id="filterReadyOnly" type="checkbox" />
+          <span>Ready to start only</span>
+        </label>
+        <span id="taskResultCount" class="result-meta"></span>
+      </div>
+
+      <div id="taskList" class="task-list"></div>
+    </main>
+
+    <!-- TAB 2: Task plan -->
+    <main id="tab-schedule" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Tasks to start next</h2>
+            <p class="muted">Add ready tasks here, then start them one at a time.</p>
+          </div>
+          <div class="btn-group">
+            <button id="btnEnqueueReady" class="btn btn-secondary">Add 3 ready tasks</button>
+            <button id="btnDequeueStart" class="btn btn-primary">Start next task</button>
+          </div>
+        </div>
+        <div id="queueSlotsView" class="queue-slots"></div>
+        <div id="queueItemsView" class="queue-items"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>What needs to be done first</h2>
+              <p class="muted">Arrows show which tasks need to be finished first.</p>
+            </div>
+            <div class="legend">
+              <span class="leg ready">Ready</span>
+              <span class="leg blocked">Blocked</span>
+              <span class="leg done">Done</span>
+            </div>
+          </div>
+          <div id="dagSvgWrap" class="svg-scroll"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Suggested task order</h2>
+              <p id="planSummary" class="muted"></p>
+            </div>
+          </div>
+          <div id="planTimeline" class="plan-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Tasks by due date</h2>
+        </div>
+        <div id="deadlineBuckets" class="bucket-grid"></div>
+      </div>
+    </main>
+
+    <!-- TAB 3: Changes -->
+    <main id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Recent changes</h2>
+            <p id="historyMeta" class="muted"></p>
+          </div>
+          <div class="btn-group">
+            <button id="btnHistoryUndo" class="btn btn-secondary">↶ Undo change</button>
+            <button id="btnHistoryRedo" class="btn btn-secondary">↷ Redo change</button>
+          </div>
+        </div>
+        <div id="dllVisualizer" class="dll-chain"></div>
+      </div>
+    </main>
+
+    <!-- TAB 4: How it works -->
+    <main id="tab-ds" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Task priority order</h2>
+            <p id="heapMeta" class="muted"></p>
+          </div>
+        </div>
+        <div id="heapSvgWrap" class="svg-scroll"></div>
+        <div id="heapArrayStrip" class="array-strip"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Quick task lookup</h2>
+              <p id="hashMeta" class="muted"></p>
+            </div>
+          </div>
+          <div id="hashLoadBar" class="load-meter"></div>
+          <div id="hashBucketsGrid" class="buckets-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Search words</h2>
+              <p id="trieMeta" class="muted"></p>
+            </div>
+            <input id="triePrefixInput" class="mini-input" type="text" placeholder="Words starting with (e.g. gr, ho)" />
+          </div>
+          <div id="trieTreeView" class="trie-tree"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>How the app keeps track of tasks</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Part of the app</th>
+                <th>What it does</th>
+                <th>How quickly</th>
+                <th>Grows with</th>
+              </tr>
+            </thead>
+            <tbody id="complexityBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create / Edit Task Modal -->
+  <div id="taskModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">New Task</h2>
+        <button id="btnCloseModal" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <form id="taskForm" class="modal-body">
+        <input type="hidden" id="fieldTaskId" />
+        <div class="form-group">
+          <label for="fieldTitle">Title *</label>
+          <input id="fieldTitle" type="text" required maxlength="120" placeholder="e.g. Pick up prescription at pharmacy" />
+        </div>
+        <div class="form-group">
+          <label for="fieldDesc">Description</label>
+          <textarea id="fieldDesc" rows="2" placeholder="Optional notes or extra details"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fieldPriority">Priority</label>
+            <select id="fieldPriority">
+              <option value="1">P1 — Most important</option>
+              <option value="2">P2 — Important</option>
+              <option value="3" selected>P3 — Normal</option>
+              <option value="4">P4 — Low</option>
+              <option value="5">P5 — Whenever</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldCategory">Category</label>
+            <select id="fieldCategory">
+              <option value="Personal">Personal</option>
+              <option value="Work">Work</option>
+              <option value="Errands">Errands</option>
+              <option value="Health">Health</option>
+              <option value="Finance">Finance</option>
+              <option value="Home">Home</option>
+              <option value="Social">Social</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fieldMinutes">Time needed (minutes)</label>
+            <input id="fieldMinutes" type="number" min="5" max="480" step="5" value="30" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fieldDeadline">Due date *</label>
+            <input id="fieldDeadline" type="datetime-local" required />
+          </div>
+          <div class="form-group">
+            <label for="fieldStatus">Status</label>
+            <select id="fieldStatus">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fieldTags">Search words (separate with commas)</label>
+          <input id="fieldTags" type="text" placeholder="e.g. errands, urgent, home" />
+        </div>
+        <div class="form-group">
+          <label>Tasks to finish first</label>
+          <div id="prereqChecklist" class="prereq-grid"></div>
+        </div>
+        <div id="modalError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelModal" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="btnSaveTask" class="btn btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

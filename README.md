@@ -1,0 +1,58 @@
+# TaskPulse — Simple Task Planner
+
+A zero-dependency task planner with a web dashboard and command-line interface. Add tasks, choose what matters most, set due dates, note what needs to happen first, and undo or redo changes.
+
+## How Tasks Are Organized
+
+| Feature | Code file | What it does |
+|---|---|---|---|
+| Suggested task order | `core/min_heap.py` | Keeps the most urgent unfinished task easy to find |
+| Task lookup | `core/hash_map.py` | Finds, updates, or removes a task by its ID |
+| Change history | `core/history_dll.py` | Lets you undo or redo recent changes |
+| Task queue | `core/queue.py` | Keeps ready tasks in the order you added them |
+| Search | `core/trie.py` | Finds task titles and tags as you type |
+| Task connections | `core/dependency_graph.py` | Tracks which tasks need to be finished first and prevents circular requirements |
+
+## Quickstart
+
+### 1. Run Unit & Integration Tests
+```bash
+python -m unittest discover -s tests -v
+```
+
+### 2. Run the Web Dashboard + REST API
+```bash
+python app.py --port 8080
+```
+Open `http://127.0.0.1:8080` in your browser.
+- **Ctrl+Z / Ctrl+Y**: Undo / Redo mutations across all 6 structures.
+- **Tasks**: Add, edit, complete, search, and sort tasks by importance or due date.
+- **Task plan**: See what to start next, what needs to be done first, and what may be late.
+- **Changes**: Review recent changes and undo or redo them.
+- **How it works**: Explore how the app sorts, finds, and connects tasks.
+
+### 3. Use the CLI
+```bash
+python cli.py list
+python cli.py next
+python cli.py plan
+python cli.py search groceries
+python cli.py add "Pick up dry cleaning" --priority 2 --hours 18 --tags errands,clothes
+python cli.py complete T-003
+python cli.py history
+python cli.py undo
+python cli.py stats
+```
+
+## REST API Endpoints
+
+- `GET /api/tasks` · `POST /api/tasks`
+- `GET /api/tasks/:id` · `PUT /api/tasks/:id` · `DELETE /api/tasks/:id`
+- `POST /api/tasks/:id/complete` · `POST /api/tasks/:id/reopen` · `POST /api/tasks/:id/enqueue`
+- `POST /api/tasks/:id/dependencies` · `DELETE /api/tasks/:id/dependencies`
+- `GET /api/search?q=<prefix>`
+- `GET /api/history` · `POST /api/undo` · `POST /api/redo`
+- `GET /api/queue` · `GET /api/queue/next-best` · `POST /api/queue/enqueue-ready` · `POST /api/queue/dequeue`
+- `GET /api/schedule/plan`
+- `GET /api/ds/snapshot?trie_prefix=<prefix>`
+- `POST /api/seed/reset`
