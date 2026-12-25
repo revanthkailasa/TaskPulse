@@ -231,6 +231,20 @@ class TestSchedulerIntegration(unittest.TestCase):
                 with urllib.request.urlopen(base + "/", timeout=5) as resp:
                     html = resp.read().decode("utf-8")
                     self.assertIn("TaskPulse", html)
+
+                st, deleted = req("DELETE", "/api/tasks")
+                self.assertEqual(st, 200)
+                self.assertGreaterEqual(deleted["deleted_count"], 9)
+                self.assertEqual(deleted["stats"]["total_tasks"], 0)
+
+                st, empty = req("GET", "/api/tasks")
+                self.assertEqual(st, 200)
+                self.assertEqual(empty["tasks"], [])
+
+                st, undo = req("POST", "/api/undo", {})
+                self.assertEqual(st, 200)
+                self.assertTrue(undo["ok"])
+                self.assertEqual(len(req("GET", "/api/tasks")[1]["tasks"]), 1)
             finally:
                 server.shutdown()
                 server.server_close()

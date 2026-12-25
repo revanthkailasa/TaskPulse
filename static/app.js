@@ -99,6 +99,7 @@ function renderHeaderState() {
   if (!s) return;
   $("btnUndo").disabled = !s.can_undo;
   $("btnRedo").disabled = !s.can_redo;
+  $("btnDeleteAll").disabled = s.total_tasks === 0;
   $("btnHistoryUndo").disabled = !s.can_undo;
   $("btnHistoryRedo").disabled = !s.can_redo;
   $("undoBadge").textContent = s.undo_count;
@@ -749,6 +750,18 @@ function bindEvents() {
     await api("/api/seed/reset", { method: "POST" });
     toast("Sample dataset restored", "success");
     await refreshAll();
+  });
+
+  $("btnDeleteAll").addEventListener("click", async () => {
+    const count = state.stats?.total_tasks || 0;
+    if (!count || !confirm(`Delete all ${count} tasks? Undo restores recent deletions one task at a time.`)) return;
+    try {
+      const res = await api("/api/tasks", { method: "DELETE" });
+      toast(`Deleted ${res.deleted_count} tasks`, "success");
+      await refreshAll();
+    } catch (e) {
+      toast(e.message, "error");
+    }
   });
 
   $("btnEnqueueReady").addEventListener("click", async () => {

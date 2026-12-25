@@ -132,6 +132,20 @@ def make_handler(scheduler: SmartTaskScheduler):
                     )
                     return
 
+                if method == "DELETE" and path == "/api/tasks":
+                    deleted = [
+                        scheduler.delete_task(task["id"])
+                        for task in scheduler.list_tasks(sort_by="title")
+                    ]
+                    self._send_json(
+                        {
+                            "deleted": deleted,
+                            "deleted_count": len(deleted),
+                            "stats": scheduler.get_summary_stats(),
+                        }
+                    )
+                    return
+
                 # ---- Single task actions ----
                 m_action = re.fullmatch(r"/api/tasks/([^/]+)/(complete|reopen|dependencies|enqueue)", path)
                 if m_action:
