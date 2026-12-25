@@ -25,6 +25,7 @@ python -m unittest discover -s tests -v
 python app.py --port 8080
 ```
 Open `http://127.0.0.1:8080` in your browser.
+- New installations start with an empty task list.
 - **Ctrl+Z / Ctrl+Y**: Undo / Redo mutations across all 6 structures.
 - **Tasks**: Add, edit, complete, search, and sort tasks by importance or due date.
 - **Task plan**: See what to start next, what needs to be done first, and what may be late.
@@ -95,4 +96,3 @@ python cli.py stats
 - `GET /api/queue` · `GET /api/queue/next-best` · `POST /api/queue/enqueue-ready` · `POST /api/queue/dequeue`
 - `GET /api/schedule/plan`
 - `GET /api/ds/snapshot?trie_prefix=<prefix>`
-- `POST /api/seed/reset`

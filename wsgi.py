@@ -20,10 +20,9 @@ WSGIApplication = Callable[[dict[str, Any], StartResponse], list[bytes]]
 
 def create_wsgi_app(
     storage_path: Optional[Path] = DATA_FILE,
-    auto_seed: bool = True,
 ) -> WSGIApplication:
     """Create a WSGI app using the same API routes and scheduler as app.py."""
-    scheduler = SmartTaskScheduler(storage_path=storage_path, auto_seed=auto_seed)
+    scheduler = SmartTaskScheduler(storage_path=storage_path)
     api_handler = make_handler(scheduler)
 
     class RequestHandler(api_handler):

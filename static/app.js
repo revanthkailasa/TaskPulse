@@ -745,13 +745,6 @@ function bindEvents() {
   $("btnHistoryUndo").addEventListener("click", doUndo);
   $("btnHistoryRedo").addEventListener("click", doRedo);
 
-  $("btnResetDemo").addEventListener("click", async () => {
-    if (!confirm("Reset all tasks back to the sample dataset?")) return;
-    await api("/api/seed/reset", { method: "POST" });
-    toast("Sample dataset restored", "success");
-    await refreshAll();
-  });
-
   $("btnDeleteAll").addEventListener("click", async () => {
     const count = state.stats?.total_tasks || 0;
     if (!count || !confirm(`Delete all ${count} tasks? Undo restores recent deletions one task at a time.`)) return;

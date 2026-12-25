@@ -132,7 +132,7 @@ class TestSchedulerIntegration(unittest.TestCase):
     def test_lifecycle_undo_redo_and_persistence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.json"
-            s = SmartTaskScheduler(storage_path=path, auto_seed=False)
+            s = SmartTaskScheduler(storage_path=path)
             t1 = s.create_task("Write core", deadline=future_iso(10), priority=2, tags=["core"])
             t2 = s.create_task("Write tests", deadline=future_iso(20), priority=1, prerequisites=[t1["id"]])
 
@@ -159,7 +159,7 @@ class TestSchedulerIntegration(unittest.TestCase):
             self.assertEqual(s.peek_next_best()["id"], t2["id"])  # type: ignore[index]
 
             # Persistence reload check
-            s2 = SmartTaskScheduler(storage_path=path, auto_seed=False)
+            s2 = SmartTaskScheduler(storage_path=path)
             self.assertEqual(len(s2.tasks), 2)
             self.assertEqual(s2.get_task(t1["id"])["status"], "completed")
             self.assertTrue(s2.get_task(t2["id"])["is_ready"])
@@ -167,7 +167,7 @@ class TestSchedulerIntegration(unittest.TestCase):
     def test_http_api_endpoints(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "api_tasks.json"
-            server, _ = create_server(host="127.0.0.1", port=0, storage_path=path, auto_seed=True)
+            server, _ = create_server(host="127.0.0.1", port=0, storage_path=path)
             port = server.server_address[1]
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
@@ -191,7 +191,7 @@ class TestSchedulerIntegration(unittest.TestCase):
 
                 st, body = req("GET", "/api/tasks")
                 self.assertEqual(st, 200)
-                self.assertGreaterEqual(len(body["tasks"]), 9)
+                self.assertEqual(body["tasks"], [])
 
                 st, created = req(
                     "POST",
@@ -231,10 +231,18 @@ class TestSchedulerIntegration(unittest.TestCase):
                 with urllib.request.urlopen(base + "/", timeout=5) as resp:
                     html = resp.read().decode("utf-8")
                     self.assertIn("TaskPulse", html)
+                    self.assertNotIn("btnResetDemo", html)
 
+                for index in range(2):
+                    st, _ = req(
+                        "POST",
+                        "/api/tasks",
+                        {"title": f"Bulk delete task {index}", "deadline": future_iso(6)},
+                    )
+                    self.assertEqual(st, 201)
                 st, deleted = req("DELETE", "/api/tasks")
                 self.assertEqual(st, 200)
-                self.assertGreaterEqual(deleted["deleted_count"], 9)
+                self.assertEqual(deleted["deleted_count"], 2)
                 self.assertEqual(deleted["stats"]["total_tasks"], 0)
 
                 st, empty = req("GET", "/api/tasks")
@@ -261,7 +269,7 @@ class TestWSGIIntegration(unittest.TestCase):
     def test_dashboard_api_and_saved_tasks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.json"
-            application = create_wsgi_app(storage_path=path, auto_seed=False)
+            application = create_wsgi_app(storage_path=path)
 
             def request(method: str, path_info: str, payload=None):
                 body = json.dumps(payload).encode("utf-8") if payload is not None else b""
@@ -296,11 +304,11 @@ class TestWSGIIntegration(unittest.TestCase):
             })
             self.assertTrue(response["status"].startswith("201 "))
             self.assertTrue(path.is_file())
-            self.assertEqual(len(SmartTaskScheduler(storage_path=path, auto_seed=False).tasks), 1)
+            self.assertEqual(len(SmartTaskScheduler(storage_path=path).tasks), 1)
 
     def test_static_paths_cannot_escape_static_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            application = create_wsgi_app(storage_path=Path(tmp) / "tasks.json", auto_seed=False)
+            application = create_wsgi_app(storage_path=Path(tmp) / "tasks.json")
             environ = {
                 "REQUEST_METHOD": "GET",
                 "PATH_INFO": "/%2e%2e/app.py",

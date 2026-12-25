@@ -34,7 +34,7 @@ class TaskNotFoundError(KeyError):
 class SmartTaskScheduler:
     """Thread-safe task scheduler backed by six hand-crafted data structures."""
 
-    def __init__(self, storage_path: Optional[Path] = None, auto_seed: bool = True) -> None:
+    def __init__(self, storage_path: Optional[Path] = None) -> None:
         self._lock = RLock()
         self.storage_path = Path(storage_path) if storage_path else None
 
@@ -50,8 +50,6 @@ class SmartTaskScheduler:
 
         if self.storage_path and self.storage_path.exists():
             self.load()
-        elif auto_seed:
-            self.seed_sample_data()
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -928,113 +926,3 @@ class SmartTaskScheduler:
         self.search_trie.clear()
         self.dep_graph.clear()
         self._next_seq = 1
-
-    def seed_sample_data(self) -> None:
-        """Populate realistic demo tasks showcasing every data structure."""
-        with self._lock:
-            self._clear_all()
-            now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-
-            def rel_iso(hours: float) -> str:
-                return (now + timedelta(hours=hours)).isoformat()
-
-            t1 = self.create_task(
-                title="Check pantry & write grocery list",
-                description="List ingredients needed for breakfasts, lunches, and dinners this week.",
-                category="Home",
-                priority=2,
-                deadline=rel_iso(-18),
-                estimated_minutes=15,
-                tags=["groceries", "kitchen", "planning"],
-                status="completed",
-                save=False,
-            )
-            t2 = self.create_task(
-                title="Pay electricity & internet bills",
-                description="Settle both monthly utility bills online before late fees kick in.",
-                category="Finance",
-                priority=1,
-                deadline=rel_iso(-4),
-                estimated_minutes=20,
-                tags=["bills", "utilities", "urgent"],
-                status="in_progress",
-                save=False,
-            )
-            t3 = self.create_task(
-                title="Buy groceries for the week",
-                description="Pick up vegetables, milk, eggs, rice, fruit, and coffee.",
-                category="Errands",
-                priority=1,
-                deadline=rel_iso(5),
-                estimated_minutes=45,
-                tags=["groceries", "shopping", "food"],
-                prerequisites=[t1["id"]],
-                save=False,
-            )
-            t4 = self.create_task(
-                title="Schedule dentist checkup",
-                description="Call the clinic to book a routine cleaning for next month.",
-                category="Health",
-                priority=2,
-                deadline=rel_iso(14),
-                estimated_minutes=10,
-                tags=["dentist", "health", "appointment"],
-                save=False,
-            )
-            t5 = self.create_task(
-                title="Cook weekly meal prep",
-                description="Prepare and portion lunches for Monday through Thursday.",
-                category="Home",
-                priority=2,
-                deadline=rel_iso(20),
-                estimated_minutes=60,
-                tags=["cooking", "food", "kitchen"],
-                prerequisites=[t3["id"]],
-                save=False,
-            )
-            t6 = self.create_task(
-                title="Go for a 30-minute evening walk",
-                description="Take a brisk walk around the park after dinner and stretch.",
-                category="Health",
-                priority=3,
-                deadline=rel_iso(32),
-                estimated_minutes=35,
-                tags=["exercise", "health", "outdoor"],
-                save=False,
-            )
-            t7 = self.create_task(
-                title="Wash, fold & put away laundry",
-                description="Run darks and towels, fold dry clothes, and restock the closet.",
-                category="Home",
-                priority=3,
-                deadline=rel_iso(48),
-                estimated_minutes=50,
-                tags=["laundry", "chores", "home"],
-                save=False,
-            )
-            t8 = self.create_task(
-                title="Clean kitchen & mop living room",
-                description="Wipe counters, take out recycling, vacuum sofa, and mop floors.",
-                category="Home",
-                priority=4,
-                deadline=rel_iso(96),
-                estimated_minutes=45,
-                tags=["cleaning", "chores", "home"],
-                prerequisites=[t5["id"]],
-                save=False,
-            )
-            t9 = self.create_task(
-                title="Call parents to catch up",
-                description="Check in on everyone and confirm plans for next weekend's dinner.",
-                category="Social",
-                priority=3,
-                deadline=rel_iso(144),
-                estimated_minutes=30,
-                tags=["family", "call", "weekend"],
-                save=False,
-            )
-            # Pre-seed the circular execution queue with two ready tasks
-            self.exec_queue.enqueue(t2["id"])
-            self.exec_queue.enqueue(t3["id"])
-            self._recompute_heap_for()
-            self.save()

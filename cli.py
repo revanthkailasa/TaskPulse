@@ -61,7 +61,7 @@ def main() -> None:
     sub.add_parser("stats", help="Show task totals")
 
     args = parser.parse_args()
-    sched = SmartTaskScheduler(storage_path=DATA_FILE, auto_seed=True)
+    sched = SmartTaskScheduler(storage_path=DATA_FILE)
 
     if args.command == "list":
         tasks = sched.list_tasks(status=args.status, ready_only=args.ready)

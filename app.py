@@ -239,12 +239,6 @@ def make_handler(scheduler: SmartTaskScheduler):
                     self._send_json(scheduler.get_ds_snapshot(trie_prefix=trie_prefix))
                     return
 
-                # ---- Reset Demo Seed Data ----
-                if method == "POST" and path == "/api/seed/reset":
-                    scheduler.seed_sample_data()
-                    self._send_json({"ok": True, "stats": scheduler.get_summary_stats()})
-                    return
-
                 self._send_json({"error": f"Unknown API endpoint: {method} {path}"}, status=HTTPStatus.NOT_FOUND)
             except TaskNotFoundError as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
@@ -288,9 +282,8 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = 8080,
     storage_path: Optional[Path] = DATA_FILE,
-    auto_seed: bool = True,
 ) -> tuple[ThreadingHTTPServer, SmartTaskScheduler]:
-    scheduler = SmartTaskScheduler(storage_path=storage_path, auto_seed=auto_seed)
+    scheduler = SmartTaskScheduler(storage_path=storage_path)
     server = ThreadingHTTPServer((host, port), make_handler(scheduler))
     return server, scheduler
 
